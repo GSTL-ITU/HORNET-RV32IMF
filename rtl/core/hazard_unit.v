@@ -90,18 +90,26 @@ end
 function [1:0] fwd;
     input [4:0] rs;
     input       fp;
+    input       m_we;    //MEM stage writes a register
+    input [4:0] m_rd;
+    input       m_fp;
+    input       w_we;    //WB stage writes a register
+    input [4:0] w_rd;
+    input       w_fp;
     begin
-        if(mem_valid_i && mem_rd_we_i && mem_rd_i == rs && mem_rd_fp_i == fp && (fp || rs != 5'd0))
+        if(m_we && m_rd == rs && m_fp == fp && (fp || rs != 5'd0))
             fwd = 2'd1;
-        else if(wb_rd_we_i && wb_rd_i == rs && wb_rd_fp_i == fp && (fp || rs != 5'd0))
+        else if(w_we && w_rd == rs && w_fp == fp && (fp || rs != 5'd0))
             fwd = 2'd2;
         else
             fwd = 2'd0;
     end
 endfunction
 
-assign fwd_a_o = fwd(ex_rs1_i, ex_rs1_fp_i);
-assign fwd_b_o = fwd(ex_rs2_i, ex_rs2_fp_i);
-assign fwd_c_o = fwd(ex_rs3_i, 1'b1);
+wire mem_we = mem_valid_i && mem_rd_we_i;
+
+assign fwd_a_o = fwd(ex_rs1_i, ex_rs1_fp_i, mem_we, mem_rd_i, mem_rd_fp_i, wb_rd_we_i, wb_rd_i, wb_rd_fp_i);
+assign fwd_b_o = fwd(ex_rs2_i, ex_rs2_fp_i, mem_we, mem_rd_i, mem_rd_fp_i, wb_rd_we_i, wb_rd_i, wb_rd_fp_i);
+assign fwd_c_o = fwd(ex_rs3_i, 1'b1,        mem_we, mem_rd_i, mem_rd_fp_i, wb_rd_we_i, wb_rd_i, wb_rd_fp_i);
 
 endmodule
